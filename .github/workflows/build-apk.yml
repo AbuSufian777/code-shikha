@@ -1,0 +1,72 @@
+name: Build CodeShikha APK
+
+# Builds the Android APK and publishes it to the GitHub Release so this
+# one-click download always works:
+# https://github.com/AbuSufian777/code-shikha/releases/latest/download/CodeShikha.apk
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK build-tools 34 and platform 34
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;34.0.0" "platforms;android-34"
+
+      - name: Build APK
+        env:
+          VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.0.0' }}
+        run: |
+          # Strip the leading v from tag names (v1.0.0 -> 1.0.0)
+          export VERSION_NAME="${VERSION_NAME#v}"
+          export VERSION_CODE=100
+          cd android
+          chmod +x build-apk.sh sync-assets.sh
+          ./build-apk.sh
+          ls -lh CodeShikha.apk
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeShikha-apk
+          path: android/CodeShikha.apk
+
+      - name: Publish APK to GitHub Release v1.0.0
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.0"
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          NOTES="CodeShikha Android app — learn C, Python, Java, C++ and JavaScript line by line (English + বাংলা). Works fully offline, no internet permission.
+
+          Download CodeShikha.apk below, tap it on your phone, allow install from this source once, then Install."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" android/CodeShikha.apk --clobber
+          else
+            gh release create "$TAG" android/CodeShikha.apk \
+              --title "CodeShikha $TAG" --notes "$NOTES"
+          fi
+          echo "Download: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/CodeShikha.apk"
