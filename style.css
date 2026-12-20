@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
-:root{--bg:#0a0a0a;--card:#161616;--card2:#1e1e1e;--text:#f5f5f5;--muted:#b8b8b8;--red:#ff1744;--red2:#d50000;--line:#333;--code:#050505;--ok:#00c853}
-body.light{--bg:#fff7f7;--card:#ffffff;--card2:#ffecec;--text:#161616;--muted:#555;--line:#f0c9c9;--code:#1a1a1a}
+:root{--bg:#0a0a0a;--card:#161616;--card2:#1e1e1e;--text:#f5f5f5;--muted:#b8b8b8;--red:#ff1744;--badge:#ff6b8a;--red2:#d50000;--line:#333;--code:#050505;--ok:#00c853}
+body.light{--badge:#c4002e;--bg:#fff7f7;--card:#ffffff;--card2:#ffecec;--text:#161616;--muted:#555;--line:#f0c9c9;--code:#1a1a1a}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
 header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:2px solid var(--red)}
 .brand{display:flex;gap:12px;align-items:center}
@@ -27,14 +27,14 @@ button{cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;color:var(--text);width:100%}
 .card:hover{border-color:var(--red)}
 .card h3{margin:.3em 0}.card p{color:var(--muted);margin:.3em 0}
-.badge{display:inline-block;background:var(--card2);border:1px solid var(--red);color:var(--red);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.badge{display:inline-block;background:var(--card2);border:1px solid var(--red);color:var(--badge);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}
 .done{color:var(--ok);font-weight:700}
 .back{background:none;border:0;color:var(--red);font-weight:700;font-size:1rem;padding:8px 0}
 pre{background:var(--code);color:#f5f5f5;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:14px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92rem;line-height:1.6}
 .lines{list-style:none;padding:0;margin:0}
 .lines li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .lines code{color:var(--red);font-family:ui-monospace,monospace;word-break:break-word}
-textarea{width:100%;min-height:170px;background:var(--code);color:#f5f5f5;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-size:.95rem}
+textarea{width:100%;min-height:170px;background:var(--code);color:#f5f5f5;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-size:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:700}
 .output{background:#07130a;color:#b9f6ca;border:1px solid #1b5e20;border-radius:12px;padding:12px;white-space:pre-wrap;font-family:ui-monospace,monospace;min-height:48px}
@@ -43,3 +43,25 @@ textarea{width:100%;min-height:170px;background:var(--code);color:#f5f5f5;border
 footer{text-align:center;color:var(--muted);padding:24px 16px 40px}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* v2 fixes: small screens, touch targets, quiz state, nav */
+button{min-height:44px}
+#clearSearch{background:none;border:0;color:var(--muted);font-size:1rem;padding:6px 10px}
+.lines{counter-reset:ln}
+.lines li{position:relative;padding-left:44px}
+.lines li::before{counter-increment:ln;content:counter(ln);position:absolute;left:10px;top:10px;
+ background:var(--red);color:#fff;border-radius:99px;min-width:24px;height:24px;line-height:24px;
+ text-align:center;font-size:.78rem;font-weight:800}
+.quizQ.right{border-color:var(--ok)}
+.quizQ.wrong{border-color:var(--red)}
+.navRow{justify-content:space-between}
+#viewTitle:focus{outline:none}
+.card h3{font-size:1.08rem}
+@media(max-width:380px){
+ header{padding:10px 12px}h1{font-size:1.15rem}header p{font-size:.74rem}
+ main{padding:12px}.hero{padding:14px}.hero h2{font-size:1.35rem}
+ pre{font-size:.82rem;padding:11px}.logo{padding:8px 6px}
+ #langTabs button{padding:9px 13px}
+}
+
+[hidden]{display:none!important}

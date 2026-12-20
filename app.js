@@ -424,6 +424,41 @@ console.log(name[0]);`,[
 ["name.length","Count letters.","অক্ষর গুনুন।"],
 ["name[0]","First letter.","প্রথম অক্ষর।"]],"SUFIAN\n6\nS")
 ];
+
+/* Expand explanations so EVERY non-empty code line is explained, in order. */
+function explainLine(lang,raw){
+  const t=raw.trim();
+  const M=(en,bn)=>[raw,en,bn];
+  if(t==="#include <stdio.h>")return M("Bring the input-output toolbox. printf and scanf live there.","ইনপুট-আউটপুটের টুলবক্স আনুন। printf ও scanf ওখানেই থাকে।");
+  if(t==="#include <string.h>")return M("Bring string tools like strlen.","strlen-এর মতো স্ট্রিং টুল আনুন।");
+  if(t==="#include <iostream>")return M("Bring input-output tools: cout and cin.","ইনপুট-আউটপুট টুল আনুন: cout ও cin।");
+  if(t==="#include <vector>")return M("Bring vector, a growable list.","vector আনুন, বাড়তে পারা তালিকা।");
+  if(t==="#include <string>")return M("Bring the string type for text.","লেখার জন্য string ধরন আনুন।");
+  if(t==="using namespace std;")return M("Use short names like cout and cin, no std:: needed.","cout ও cin-এর মতো ছোট নাম ব্যবহার করুন, std:: লাগবে না।");
+  if(t==="int main() {")return M("Every program starts running from main. { opens its body.","প্রতিটি প্রোগ্রাম main থেকে চলা শুরু করে। { এর ভিতরের অংশ খোলে।");
+  if(t==="public class Main {")return M("Java code lives inside a class named Main.","Java কোড Main নামের ক্লাসের ভিতরে থাকে।");
+  if(t.startsWith("public static void main"))return M("Program starts running from main.","প্রোগ্রাম main থেকে চলা শুরু করে।");
+  if(t==="return 0;")return M("Tell the computer: finished, no error.","কম্পিউটারকে বলুন: শেষ, কোনো ভুল নেই।");
+  if(t==="}"||t==="}}")return M("Close the block opened above.","উপরে খোলা ব্লকটি বন্ধ করুন।");
+  if(t==="} else {")return M("Otherwise (condition false), run this part.","নাহলে (শর্ত মিথ্যা হলে) এই অংশ চলবে।");
+  if(t.startsWith("printf("))return M("printf prints on the screen. %d/%f/%c/%s are placeholders for values.","printf স্ক্রিনে ছাপে। %d/%f/%c/%s মানের জন্য জায়গা।");
+  if(t.startsWith("System.out.println"))return M("Print on the screen, then go to a new line. + joins text and values.","স্ক্রিনে ছেপে নতুন লাইনে যান। + লেখা ও মান জোড়ে।");
+  if(t.startsWith("System.out.print"))return M("Print on the screen and stay on the same line.","স্ক্রিনে ছাপুন, একই লাইনে থাকুন।");
+  if(t.startsWith("cout"))return M("cout prints. << chains values, endl means new line.","cout ছাপে। << দিয়ে মান জোড়া হয়, endl মানে নতুন লাইন।");
+  if(t.startsWith("print("))return M("print shows the value on the screen.","print স্ক্রিনে মান দেখায়।");
+  if(t.startsWith("console.log"))return M("console.log prints to the output below.","console.log নিচের আউটপুটে ছাপে।");
+  if(/^(int|float|double|char|string|String|let|const|var)\b/.test(t)||/^[A-Za-z_]\w*\s*=/.test(t))
+    return M("Make a box (variable) and store a value in it.","একটি বাক্স (ভ্যারিয়েবল) বানিয়ে তাতে মান রাখুন।");
+  if(t.startsWith("for ")||t.startsWith("for("))return M("Loop: repeat the block for each value / count.","লুপ: প্রতিটি মান / গণনার জন্য ব্লকটি আবার চলবে।");
+  if(t.startsWith("if ")||t.startsWith("if("))return M("Check the condition. True runs the first block.","শর্ত যাচাই করুন। সত্য হলে প্রথম ব্লক চলবে।");
+  if(t==="else:")return M("Otherwise part, when the condition is false.","নাহলে অংশ, শর্ত মিথ্যা হলে।");
+  return M("This line is part of the example above; read it with the lines around it.","এই লাইনটি উপরের উদাহরণের অংশ; আশেপাশের লাইনসহ পড়ুন।");
+}
+for(const x of LESSONS){
+  const byText={}; x.lines.forEach(a=>{byText[a[0].trim()]=a});
+  x.lines=x.code.split("\n").filter(l=>l.trim()).map(l=>byText[l.trim()]?[l,byText[l.trim()][1],byText[l.trim()][2]]:explainLine(x.lang,l));
+}
+
 const QUIZZES={
 c:[
 ["Which line prints text in C?",["echo()","printf()","print()"],1,"printf() prints. · printf() ছাপে।"],
@@ -449,79 +484,195 @@ js:[
 
 /* ---------- App logic ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function runJS(code){
+function formatValue(x){
+  if(typeof x==="string")return x;
+  if(x===undefined)return "undefined";
+  if(typeof x==="function")return "[function "+(x.name||"anonymous")+"]";
+  try{const j=JSON.stringify(x);return j===undefined?String(x):j}
+  catch(e){try{return String(x)}catch(_){return "[object]"}}
+}
+const RUNNER_SRC=`
+const out=[];
+const fmt=${formatValue.toString()};
+const push=(...a)=>{if(out.length<200)out.push(a.map(fmt).join(" "))};
+const fake={log:push,info:push,debug:push,warn:(...a)=>push("Warning:",...a),error:(...a)=>push("Error:",...a)};
+self.onmessage=e=>{
+  try{new Function("console",'"use strict";\\n'+e.data)(fake)}
+  catch(err){out.push("Error: "+err.message)}
+  setTimeout(()=>self.postMessage(out.join("\\n")||"(no output)"),120);
+};`;
+function runJS(code){ /* synchronous fallback, used in tests */
   const out=[];
-  const fake={log:(...a)=>out.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "))};
+  const push=(...a)=>out.push(a.map(formatValue).join(" "));
+  const fake={log:push,info:push,debug:push,warn:(...a)=>push("Warning:",...a),error:(...a)=>push("Error:",...a)};
   try{new Function("console",'"use strict";\n'+code)(fake);return out.join("\n")||"(no output)"}
   catch(e){return "Error: "+e.message}
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={LANGS,LESSONS,QUIZZES,runJS,esc}}
+function runJSAsync(code){
+  return new Promise(resolve=>{
+    let worker;
+    try{worker=new Worker(URL.createObjectURL(new Blob([RUNNER_SRC],{type:"text/javascript"})))}
+    catch(e){resolve(runJS(code));return}
+    const timer=setTimeout(()=>{worker.terminate();resolve("⏰ Stopped after 2 seconds. Your code may have an endless loop. · ২ সেকেন্ড পর থামানো হয়েছে। কোডে অন্তহীন লুপ থাকতে পারে।")},2000);
+    worker.onmessage=e=>{clearTimeout(timer);worker.terminate();resolve(String(e.data).slice(0,20000))};
+    worker.onerror=e=>{clearTimeout(timer);worker.terminate();resolve("Error: "+e.message)};
+    worker.postMessage(code);
+  });
+}
+const SYNONYMS={javascript:"js",js:"js","c++":"cpp",cpp:"cpp",python:"python",java:"java",c:"c",
+ loop:"loops লুপ",variable:"variables ভ্যারিয়েবল",function:"functions ফাংশন",array:"arrays lists অ্যারে লিস্ট",
+ string:"strings স্ট্রিং",condition:"conditions শর্ত",input:"io ইনপুট",output:"io আউটপুট"};
+function searchLessons(q){
+  q=q.trim().toLowerCase(); if(!q)return null;
+  const extra=SYNONYMS[q]||"";
+  if(["c","python","java","cpp","js"].includes(SYNONYMS[q])&&["c","python","java","cpp","js","javascript","c++"].includes(q))
+    return LESSONS.filter(x=>x.lang===SYNONYMS[q]);
+  return LESSONS.filter(x=>{
+    const L0=LANGS.find(l=>l.id===x.lang);
+    const hay=(x.t+" "+x.bn+" "+x.code+" "+x.id+" "+x.lang+" "+L0.name+" "+L0.tag+" "+L0.bn+" "+
+      x.lines.map(a=>a[1]+" "+a[2]).join(" ")).toLowerCase();
+    return hay.includes(q)||(extra&&extra.split(" ").some(w=>hay.includes(w.toLowerCase())));
+  });
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={LANGS,LESSONS,QUIZZES,runJS,esc,formatValue,searchLessons}}
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s);
-let lang="c",query="";
-let done={};try{done=JSON.parse(localStorage.getItem("codeshikha-done")||"{}")}catch(e){done={}}
-let quizBest={};try{quizBest=JSON.parse(localStorage.getItem("codeshikha-quiz")||"{}")}catch(e){quizBest={}}
-if(localStorage.getItem("codeshikha-theme")==="light"){document.body.classList.add("light");$("#themeBtn").textContent="🌙"}
-$("#themeBtn").onclick=()=>{const l=document.body.classList.toggle("light");localStorage.setItem("codeshikha-theme",l?"light":"dark");$("#themeBtn").textContent=l?"🌙":"☀️"};
-function save(){localStorage.setItem("codeshikha-done",JSON.stringify(done));localStorage.setItem("codeshikha-quiz",JSON.stringify(quizBest))}
-function progress(){const total=LESSONS.length,n=Object.keys(done).filter(k=>done[k]).length;$("#progressBar").style.width=(total?n/total*100:0)+"%";$("#progressText").textContent=n+" / "+total+" lessons done · "+n+" / "+total+" পাঠ শেষ"}
-function tabs(){$("#langTabs").innerHTML=LANGS.map(l=>`<button data-lang="${l.id}" class="${l.id===lang?"active":""}">${esc(l.name)}</button>`).join("");
- document.querySelectorAll("#langTabs button").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;query="";$("#search").value="";showList()})}
-function showList(){
+const store={
+ get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let lang="c",query="",view="list";
+let done=store.get("codeshikha-done",{}); if(!done||typeof done!=="object")done={};
+let quizBest=store.get("codeshikha-quiz",{}); if(!quizBest||typeof quizBest!=="object")quizBest={};
+function applyTheme(light){document.body.classList.toggle("light",light);
+ $("#themeBtn").textContent=light?"🌙":"☀️";
+ $("#themeBtn").setAttribute("aria-pressed",light?"true":"false");
+ const m=document.querySelector('meta[name="theme-color"]'); if(m)m.content=light?"#fff7f7":"#0a0a0a";}
+applyTheme(store.get("codeshikha-theme","dark")==="light");
+$("#themeBtn").onclick=()=>{const l=!document.body.classList.contains("light");applyTheme(l);store.set("codeshikha-theme",l?"light":"dark")};
+function save(){store.set("codeshikha-done",done);store.set("codeshikha-quiz",quizBest)}
+function validDone(){return LESSONS.filter(x=>done[x.lang+":"+x.id]).length}
+function progress(){const total=LESSONS.length,n=validDone();
+ $("#progressBar").style.width=(total?n/total*100:0)+"%";
+ $("#progressBar").parentElement.setAttribute("aria-valuenow",String(n));
+ $("#progressText").textContent=n+" / "+total+" lessons done · "+n+" / "+total+" পাঠ শেষ"}
+function tabs(){$("#langTabs").innerHTML=LANGS.map(l=>`<button data-lang="${l.id}" aria-pressed="${l.id===lang}" class="${l.id===lang?"active":""}">${esc(l.name)}</button>`).join("");
+ document.querySelectorAll("#langTabs button").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;query="";$("#search").value="";navigate("#/lang/"+lang)})}
+function showList(scroll=true){
+ view="list";$("#hero").hidden=false;$("#searchBox").hidden=false;$("#langTabs").hidden=false;
  $("#lessonView").hidden=true;$("#quizView").hidden=true;$("#lessonList").hidden=false;tabs();progress();
- const q=query.trim().toLowerCase();
- let items=LESSONS.filter(x=>q?(x.t+" "+x.bn+" "+x.code+" "+x.lang).toLowerCase().includes(q):x.lang===lang);
+ const items=query.trim()?searchLessons(query):LESSONS.filter(x=>x.lang===lang);
  const L0=LANGS.find(l=>l.id===lang);
- let html=q?`<h2>Search results (${items.length})</h2>`:`<h2>${esc(L0.name)} — ${esc(L0.tag)}</h2><p class="bn">${esc(L0.bn)}</p>`;
- if(!items.length)html+="<p>No lesson found. · কোনো পাঠ পাওয়া যায়নি।</p>";
- html+='<div class="grid">'+items.map(x=>`<button class="card" data-open="${x.lang}:${x.id}"><span class="badge">${esc(LANGS.find(l=>l.id===x.lang).name)}</span> ${done[x.lang+":"+x.id]?'<span class="done">✓ Done</span>':""}<h3>${esc(x.t)}</h3><p>${esc(x.bn)}</p></button>`).join("")+"</div>";
- if(!q)html+=`<div class="row"><button class="primary" id="quizBtn">📝 ${esc(L0.name)} Quiz ${quizBest[lang]!=null?"(best "+quizBest[lang]+"/"+QUIZZES[lang].length+")":""}</button></div>`;
+ let html=query.trim()?`<h2 tabindex="-1" id="viewTitle">Search results (${items.length})</h2>`:`<h2 tabindex="-1" id="viewTitle">${esc(L0.name)} — ${esc(L0.tag)}</h2><p class="bn">${esc(L0.bn)}</p>`;
+ const last=store.get("codeshikha-last",null);
+ if(!query.trim()&&last&&LESSONS.some(x=>x.lang===last.lang&&x.id===last.id)&&!done[last.lang+":"+last.id])
+   html+=`<div class="row"><button class="ghost" id="resumeBtn">▶ Continue: ${esc(LESSONS.find(x=>x.lang===last.lang&&x.id===last.id).t)} (${esc(LANGS.find(l=>l.id===last.lang).name)})</button></div>`;
+ if(!items.length)html+="<p>No lesson found. Try: loop, variable, printf, লুপ · কোনো পাঠ পাওয়া যায়নি।</p>";
+ html+='<div class="grid">'+items.map(x=>`<button class="card" data-open="${x.lang}:${x.id}" aria-label="${esc(x.t)}, ${esc(LANGS.find(l=>l.id===x.lang).name)}"><span class="badge">${esc(LANGS.find(l=>l.id===x.lang).name)}</span> ${done[x.lang+":"+x.id]?'<span class="done">✓ Done</span>':""}<h3>${esc(x.t)}</h3><p>${esc(x.bn)}</p></button>`).join("")+"</div>";
+ if(!query.trim())html+=`<div class="row"><button class="primary" id="quizBtn">📝 ${esc(L0.name)} Quiz ${quizBest[lang]!=null?"(best "+quizBest[lang]+"/"+QUIZZES[lang].length+")":""}</button>
+ <button class="ghost" id="resetProgress">↺ Reset progress</button></div>`;
  $("#lessonList").innerHTML=html;
- document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.open.split(":");openLesson(a,c)});
- const qb=$("#quizBtn");if(qb)qb.onclick=()=>openQuiz(lang);
- window.scrollTo({top:0});
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.open.split(":");navigate("#/"+a+"/"+c)});
+ const qb=$("#quizBtn");if(qb)qb.onclick=()=>navigate("#/quiz/"+lang);
+ const rb=$("#resumeBtn");if(rb)rb.onclick=()=>navigate("#/"+last.lang+"/"+last.id);
+ const rp=$("#resetProgress");if(rp)rp.onclick=()=>{if(confirm("Reset all lesson progress and quiz scores?")){done={};quizBest={};save();showList(false)}};
+ if(scroll)window.scrollTo({top:0});
 }
 function openLesson(l,id){
- lang=l;const x=LESSONS.find(v=>v.lang===l&&v.id===id);if(!x)return;
- $("#lessonList").hidden=true;$("#quizView").hidden=true;const v=$("#lessonView");v.hidden=false;tabs();
+ lang=l;const x=LESSONS.find(v=>v.lang===l&&v.id===id);if(!x){showList();return}
+ view="lesson";$("#hero").hidden=true;$("#searchBox").hidden=true;$("#langTabs").hidden=true;store.set("codeshikha-last",{lang:l,id});
+ $("#lessonList").hidden=true;$("#quizView").hidden=true;const v=$("#lessonView");v.hidden=false;tabs();progress();
  const isJS=l==="js";
+ const same=LESSONS.filter(a=>a.lang===l),idx=same.indexOf(x);
+ const prev=same[idx-1],next=same[idx+1];
  v.innerHTML=`<button class="back" id="backBtnL">← All lessons</button>
  <span class="badge">${esc(LANGS.find(a=>a.id===l).name)}</span>
- <h2>${esc(x.t)}</h2><p class="bn">${esc(x.bn)}</p>
+ <h2 tabindex="-1" id="viewTitle">${esc(x.t)}</h2><p class="bn">${esc(x.bn)}</p>
  <h3>Example code · উদাহরণ কোড</h3><pre>${esc(x.code)}</pre>
  <div class="row"><button class="ghost" id="copyBtn">📋 Copy code</button></div>
- <h3>Line by line · লাইন ধরে ধরে</h3>
- <ul class="lines">${x.lines.map(a=>`<li><code>${esc(a[0])}</code><br>${esc(a[1])}<br><span class="bn">${esc(a[2])}</span></li>`).join("")}</ul>
+ <h3>Line by line (${x.lines.length} lines) · লাইন ধরে ধরে</h3>
+ <ol class="lines">${x.lines.map(a=>`<li><code>${esc(a[0])}</code><br>${esc(a[1])}<br><span class="bn">${esc(a[2])}</span></li>`).join("")}</ol>
  <h3>Try it yourself · নিজে চেষ্টা করুন</h3>
- <textarea id="editor" aria-label="Code editor" spellcheck="false">${esc(x.code)}</textarea>
+ <textarea id="editor" aria-label="Code editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${esc(x.code)}</textarea>
  <div class="row"><button class="primary" id="runBtn">${isJS?"▶ Run code":"👁 Show expected output"}</button>
  <button class="ghost" id="resetBtn">↺ Reset</button></div>
- ${isJS?"":'<p class="small">This language does not run inside the browser, so we honestly show the expected output. Edit the code, predict the output first, then check. · এই ভাষা ব্রাউজারে চলে না, তাই সৎভাবে প্রত্যাশিত আউটপুট দেখাচ্ছি। আগে নিজে অনুমান করুন, তারপর মিলিয়ে দেখুন।</p>'}
- <h3>Output · আউটপুট</h3><div class="output" id="out">Press the button above. · উপরের বোতাম চাপুন।</div>
- <div class="row"><button class="primary" id="doneBtn">${done[l+":"+id]?"✓ Done — tap to undo":"✓ Mark as done"}</button></div>`;
- $("#backBtnL").onclick=showList;
- $("#copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(x.code);$("#copyBtn").textContent="✓ Copied!"}catch(e){$("#editor").select();document.execCommand&&document.execCommand("copy");$("#copyBtn").textContent="✓ Copied!"}};
- $("#resetBtn").onclick=()=>{$("#editor").value=x.code;$("#out").textContent="Reset done."};
- $("#runBtn").onclick=()=>{$("#out").textContent=isJS?runJS($("#editor").value):x.out};
- $("#doneBtn").onclick=()=>{const k=l+":"+id;done[k]=!done[k];if(!done[k])delete done[k];save();progress();$("#doneBtn").textContent=done[k]?"✓ Done — tap to undo":"✓ Mark as done"};
+ ${isJS?'<p class="small">Runs safely in a worker with a 2-second limit, so an endless loop cannot hang the app. · নিরাপদে চলে, ২ সেকেন্ডের সীমা আছে, অন্তহীন লুপে অ্যাপ আটকাবে না।</p>':'<p class="small">This language does not run inside the browser, so we honestly show the expected output for the original example. If you edit the code, predict the new output yourself first. · এই ভাষা ব্রাউজারে চলে না, তাই মূল উদাহরণের প্রত্যাশিত আউটপুট দেখাচ্ছি। কোড বদলালে নতুন আউটপুট আগে নিজে অনুমান করুন।</p>'}
+ <h3>Output · আউটপুট</h3><div class="output" id="out" aria-live="polite">Press the button above. · উপরের বোতাম চাপুন।</div>
+ <div class="row"><button class="primary" id="doneBtn">${done[l+":"+id]?"✓ Done — tap to undo":"✓ Mark as done"}</button></div>
+ <div class="row navRow">
+ ${prev?`<button class="ghost" id="prevBtn">← ${esc(prev.t)}</button>`:""}
+ ${next?`<button class="ghost" id="nextBtn">${esc(next.t)} →</button>`:`<button class="primary" id="toQuizBtn">📝 Take the ${esc(LANGS.find(a=>a.id===l).name)} quiz</button>`}
+ </div>`;
+ $("#backBtnL").onclick=()=>navigate("#/lang/"+l);
+ if(prev)$("#prevBtn").onclick=()=>navigate("#/"+l+"/"+prev.id);
+ if(next)$("#nextBtn").onclick=()=>navigate("#/"+l+"/"+next.id);
+ const tq=$("#toQuizBtn");if(tq)tq.onclick=()=>navigate("#/quiz/"+l);
+ $("#copyBtn").onclick=async()=>{
+   const btn=$("#copyBtn");let ok=false;
+   try{await navigator.clipboard.writeText($("#editor").value);ok=true}
+   catch(e){const ed=$("#editor");ed.focus();ed.select();try{ok=document.execCommand("copy")}catch(_){ok=false}}
+   btn.textContent=ok?"✓ Copied!":"Copy failed — long-press the code";
+   setTimeout(()=>{btn.textContent="📋 Copy code"},2000)};
+ $("#editor").addEventListener("keydown",e=>{
+   if(e.key==="Tab"){e.preventDefault();const ed=e.target,st=ed.selectionStart;
+     ed.setRangeText("    ",st,ed.selectionEnd,"end")}});
+ $("#resetBtn").onclick=()=>{$("#editor").value=x.code;$("#out").textContent="Reset done. · আবার মূল কোড বসানো হয়েছে।"};
+ $("#runBtn").onclick=async()=>{
+   const btn=$("#runBtn"),edited=$("#editor").value!==x.code;
+   if(isJS){btn.disabled=true;btn.textContent="Running…";$("#out").textContent=await runJSAsync($("#editor").value);
+     btn.disabled=false;btn.textContent="▶ Run code"}
+   else{$("#out").textContent=(edited?"⚠ You edited the code. This is the expected output of the ORIGINAL example:\n":"")+x.out}};
+ $("#doneBtn").onclick=()=>{const k=l+":"+id;done[k]=!done[k];if(!done[k])delete done[k];save();progress();
+   $("#doneBtn").textContent=done[k]?"✓ Done — tap to undo":"✓ Mark as done"};
  window.scrollTo({top:0});
+ const t=$("#viewTitle"); if(t)t.focus({preventScroll:true});
 }
 function openQuiz(l){
- lang=l;$("#lessonList").hidden=true;$("#lessonView").hidden=true;const v=$("#quizView");v.hidden=false;tabs();
+ lang=l;view="quiz";$("#hero").hidden=true;$("#searchBox").hidden=true;$("#langTabs").hidden=true;$("#lessonList").hidden=true;$("#lessonView").hidden=true;const v=$("#quizView");v.hidden=false;tabs();
  const qs=QUIZZES[l];
- v.innerHTML=`<button class="back" id="backBtnQ">← All lessons</button><h2>📝 ${esc(LANGS.find(a=>a.id===l).name)} Quiz</h2>`+
- qs.map((q,i)=>`<div class="quizQ"><p><b>${i+1}. ${esc(q[0])}</b></p>${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}<p class="small" id="why${i}"></p></div>`).join("")+
- `<div class="row"><button class="primary" id="checkBtn">Check answers</button></div><div class="output" id="score"></div>`;
- $("#backBtnQ").onclick=showList;
- $("#checkBtn").onclick=()=>{let s=0;qs.forEach((q,i)=>{const sel=document.querySelector(`input[name=q${i}]:checked`);const ok=sel&&+sel.value===q[2];if(ok)s++;$("#why"+i).textContent=(ok?"✓ Correct. ":"✗ Not quite. ")+q[3]});
-  if(quizBest[l]==null||s>quizBest[l])quizBest[l]=s;save();
-  $("#score").textContent="Score: "+s+" / "+qs.length+(s===qs.length?" 🎉 Perfect!":" — try again, you can do it!")};
+ v.innerHTML=`<button class="back" id="backBtnQ">← All lessons</button><h2 tabindex="-1" id="viewTitle">📝 ${esc(LANGS.find(a=>a.id===l).name)} Quiz</h2>
+ <p class="small">Answer all ${qs.length} questions, then check. · সব প্রশ্নের উত্তর দিয়ে তারপর যাচাই করুন।</p>`+
+ qs.map((q,i)=>`<div class="quizQ" id="qq${i}"><p><b>${i+1}. ${esc(q[0])}</b></p>${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}<p class="small" id="why${i}" aria-live="polite"></p></div>`).join("")+
+ `<div class="row"><button class="primary" id="checkBtn">Check answers</button><button class="ghost" id="retakeBtn">↺ Retake</button></div><div class="output" id="score" aria-live="polite"></div>`;
+ $("#backBtnQ").onclick=()=>navigate("#/lang/"+l);
+ $("#retakeBtn").onclick=()=>openQuiz(l);
+ $("#checkBtn").onclick=()=>{
+   const missing=qs.findIndex((q,i)=>!document.querySelector(`input[name=q${i}]:checked`));
+   if(missing>=0){$("#score").textContent="Please answer question "+(missing+1)+" first. · আগে "+(missing+1)+" নম্বর প্রশ্নের উত্তর দিন।";
+     document.querySelector(`input[name=q${missing}]`).focus();return}
+   let s=0;qs.forEach((q,i)=>{const sel=document.querySelector(`input[name=q${i}]:checked`);
+     const ok=+sel.value===q[2];if(ok)s++;
+     $("#qq"+i).classList.toggle("right",ok);$("#qq"+i).classList.toggle("wrong",!ok);
+     $("#why"+i).textContent=(ok?"✓ Correct. ":"✗ Not quite. ")+q[3]});
+   if(quizBest[l]==null||s>quizBest[l])quizBest[l]=s;save();
+   $("#score").textContent="Score: "+s+" / "+qs.length+(s===qs.length?" 🎉 Perfect!":" — try again, you can do it!")};
  window.scrollTo({top:0});
 }
-$("#search").addEventListener("input",e=>{query=e.target.value;showList()});
+function route(){
+ const h=location.hash.replace(/^#\/?/,"");
+ const parts=h.split("/").filter(Boolean);
+ if(parts[0]==="quiz"&&QUIZZES[parts[1]])openQuiz(parts[1]);
+ else if(parts[0]==="lang"&&LANGS.some(l=>l.id===parts[1])){lang=parts[1];query="";$("#search").value="";showList()}
+ else if(parts.length===2&&LESSONS.some(x=>x.lang===parts[0]&&x.id===parts[1]))openLesson(parts[0],parts[1]);
+ else showList();
+}
+function navigate(hash){
+ if(location.hash===hash)route();
+ else location.hash=hash; /* hashchange -> route(); browser Back works */
+}
+window.addEventListener("hashchange",route);
+let searchTimer=null;
+$("#search").addEventListener("input",e=>{query=e.target.value;
+ clearTimeout(searchTimer);searchTimer=setTimeout(()=>showList(false),120)});
+$("#clearSearch").onclick=()=>{query="";$("#search").value="";showList(false);$("#search").focus()};
+function netStatus(){const el=$("#netStatus");if(!el)return;
+ el.textContent=navigator.onLine?"":"📴 Offline — lessons still work · অফলাইন, পাঠ চলবে";
+ el.hidden=navigator.onLine}
+window.addEventListener("online",netStatus);window.addEventListener("offline",netStatus);netStatus();
 let deferred=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").hidden=false});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").hidden=false;$("#installHelp").hidden=true});
+window.addEventListener("appinstalled",()=>{$("#installBtn").hidden=true;$("#installHelp").hidden=true});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").hidden=true};
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
-showList();
+route();
 }

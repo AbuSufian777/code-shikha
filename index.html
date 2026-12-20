@@ -8,25 +8,30 @@
 <title>CodeShikha — Learn Coding Line by Line</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="brand"><span class="logo">&lt;/&gt;</span><div><h1>CodeShikha</h1><p>Learn coding line by line · লাইন ধরে ধরে শিখুন</p></div></div>
-  <button id="themeBtn" aria-label="Toggle dark or light mode">☀️</button>
+  <button id="themeBtn" aria-label="Toggle dark or light mode" aria-pressed="false">☀️</button>
 </header>
 <main>
-  <section class="hero">
+  <section class="hero" id="hero">
     <h2>Programming, made simple.</h2>
     <p>Pick a language. Read every line, understand why it is there, try it, then take a small quiz. Works offline after the first visit.</p>
     <p class="bn">একটি ভাষা বেছে নিন। প্রতিটি লাইন পড়ুন, কেন আছে বুঝুন, নিজে চেষ্টা করুন, তারপর ছোট কুইজ দিন। প্রথমবার খোলার পর অফলাইনেও চলবে।</p>
-    <div class="progressWrap"><div id="progressBar"></div></div>
+    <div class="progressWrap" role="progressbar" aria-label="Lessons done" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0"><div id="progressBar"></div></div>
     <p id="progressText" class="small"></p>
     <button id="installBtn" hidden>📲 Install app on phone</button>
+    <p id="installHelp" class="small">📲 Install: Chrome menu ⋮ → “Install app / Add to Home screen”. iPhone Safari: Share → “Add to Home Screen”. · ইনস্টল: Chrome মেনু ⋮ → “Install app”। iPhone Safari: Share → “Add to Home Screen”।</p>
+    <p id="netStatus" class="small" hidden></p>
   </section>
 
-  <label class="searchBox">🔍 <input id="search" type="search" placeholder="Search lessons… e.g. loop, variable, লুপ" aria-label="Search lessons"></label>
+  <div class="searchBox" id="searchBox"><span aria-hidden="true">🔍</span><input id="search" type="search" placeholder="Search lessons… e.g. loop, variable, লুপ" aria-label="Search lessons" autocomplete="off"><button id="clearSearch" aria-label="Clear search">✕</button></div>
 
   <nav id="langTabs" aria-label="Languages"></nav>
   <section id="lessonList"></section>
