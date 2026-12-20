@@ -1,6 +1,6 @@
 const fs=require("fs"),path=require("path");
 const root=path.join(__dirname,"..");
-const {LANGS,LESSONS,QUIZZES,runJS,esc}=require(path.join(root,"app.js"));
+const {LANGS,LESSONS,QUIZZES,runJS,esc,searchLessons}=require(path.join(root,"app.js"));
 let pass=0,fail=0;
 function ok(cond,name){if(cond){pass++;console.log("✓",name)}else{fail++;console.log("✗ FAIL",name)}}
 // data completeness
@@ -44,5 +44,22 @@ ok(!/programiz/i.test(all),"no Programiz name/assets copied");
 // size budget (app files, excluding tests/readme/previews)
 const total=files.reduce((s,f)=>s+fs.statSync(path.join(root,f)).size,0);
 ok(total<300*1024,"app size <300KB: "+(total/1024).toFixed(1)+"KB");
+// v2 regressions
+for(const x of LESSONS){
+  const n=x.code.split("\n").filter(l=>l.trim()).length;
+  ok(x.lines.length===n,x.lang+"/"+x.id+" EVERY code line explained ("+n+")");
+}
+ok(searchLessons("javascript").length===8,"search javascript = 8");
+ok(searchLessons("java").length===8,"search java = 8 (not JavaScript)");
+ok(searchLessons("C++").length===8,"search C++ = 8");
+ok(searchLessons("লুপ").length===5,"search লুপ = 5");
+ok(runJS('console.error("oops")')==="Error: oops","runner console.error");
+ok(runJS('console.warn("w")')==="Warning: w","runner console.warn");
+ok(runJS('let o={};o.self=o;console.log(o)')==="[object Object]","runner circular object safe");
+const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+ok(app.includes("new Worker")&&app.includes("2000"),"JS runs in worker with 2s limit");
+ok(app.includes("hashchange"),"hash routing for browser Back");
+ok(sw.includes("code-shikha-v2")&&sw.includes("network-first"),"SW v2 network-first updates");
+ok(html.includes("clearSearch")&&html.includes("progressbar"),"search clear + progress aria");
 console.log("\n"+pass+" passed, "+fail+" failed, app "+(total/1024).toFixed(1)+"KB");
 process.exit(fail?1:0);
