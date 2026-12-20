@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="CodeShikha — learn C, Python, Java, C++ and JavaScript line by line. English + বাংলা. Works offline.">
+<title>CodeShikha — Learn Coding Line by Line</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">&lt;/&gt;</span><div><h1>CodeShikha</h1><p>Learn coding line by line · লাইন ধরে ধরে শিখুন</p></div></div>
+  <button id="themeBtn" aria-label="Toggle dark or light mode">☀️</button>
+</header>
+<main>
+  <section class="hero">
+    <h2>Programming, made simple.</h2>
+    <p>Pick a language. Read every line, understand why it is there, try it, then take a small quiz. Works offline after the first visit.</p>
+    <p class="bn">একটি ভাষা বেছে নিন। প্রতিটি লাইন পড়ুন, কেন আছে বুঝুন, নিজে চেষ্টা করুন, তারপর ছোট কুইজ দিন। প্রথমবার খোলার পর অফলাইনেও চলবে।</p>
+    <div class="progressWrap"><div id="progressBar"></div></div>
+    <p id="progressText" class="small"></p>
+    <button id="installBtn" hidden>📲 Install app on phone</button>
+  </section>
+
+  <label class="searchBox">🔍 <input id="search" type="search" placeholder="Search lessons… e.g. loop, variable, লুপ" aria-label="Search lessons"></label>
+
+  <nav id="langTabs" aria-label="Languages"></nav>
+  <section id="lessonList"></section>
+  <section id="lessonView" hidden></section>
+  <section id="quizView" hidden></section>
+</main>
+<footer>
+  <p>CodeShikha · CSE Student | Open Learner · Dhaka</p>
+  <p class="small">All lessons are original. JavaScript runs in your browser; other languages show the expected output with explanation.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
